@@ -1364,10 +1364,49 @@ function sprite3(id, paso, e, o){
   }
   s.u=cuadro3; const r={s:s,esp:esp,id:id}; if (ent) ent._s=r; return r;
 }
+/* ---------- animales con cuerpo redondo ----------
+   Cada parte es la unión de todas las bolas que entran en su contorno: cuello, cola y patas quedan como tubos.
+   Las patas, brazos y cuernos de adelante se copian espejados del otro lado. */
+const REDONDO={ tri:{an:.92,cab:.95,pz:.17,cx:0.6,cy:0.75}, raptor:{an:.85,cab:.8,pz:.085,cx:0.74,cy:0.35}, braqui:{an:.95,cab:.95,pz:.115,cx:0.78,cy:0.16}, rex:{an:.82,cab:.86,pz:.115,cx:0.62,cy:0.45}, perro:{an:.8,cab:1,pz:.075,cx:0.58,cy:0.4}, ciervo:{an:.8,cab:1,pz:.075,cx:0.58,cy:0.45}, jabali:{an:.78,cab:.8,pz:.13,cx:0.62,cy:0.99}, stego:{an:.85,cab:1,pz:.14,cx:0.8,cy:0.7} };
+const BASESB={};
+function baseB(id, H, tinte){
+  const cl=id+"|"+H+"|"+(tinte||""); if (BASESB[cl]) return BASESB[cl]; const S=base3d(id,H,tinte), W=S.W, N=W*H, G=REDONDO[id], P=[];
+  for (const r of S.R){ const q=r.q; if (q.z<0) continue; const m=r.m, d=new Float32Array(N), T=new Float32Array(N), B=new Float32Array(N), fino=q.n==="plac"; for (let i=0;i<N;i++) d[i]=m[i]?1e6:0;
+    for (let y=0,i=0;y<H;y++) for (let x=0;x<W;x++,i++) if (m[i]) d[i]=Math.min(d[i],(x?d[i-1]:0)+1,(y?d[i-W]:0)+1,x&&y?d[i-W-1]+1.41:1,y&&x<W-1?d[i-W+1]+1.41:1); for (let y=H-1,i=N-1;y>=0;y--) for (let x=W-1;x>=0;x--,i--) if (m[i]) d[i]=Math.min(d[i],(x<W-1?d[i+1]:0)+1,(y<H-1?d[i+W]:0)+1,x<W-1&&y<H-1?d[i+W+1]+1.41:1,y<H-1&&x?d[i+W-1]+1.41:1);
+    for (let y=1,i=W;y<H-1;y++) for (let x=0;x<W;x++,i++){ const e=d[i]; if (!e||e<d[i-1]||e<d[i+1]||e<d[i-W]||e<d[i+W]) continue; const R=e+.3, n=Math.floor(R); for (let b=-n;b<=n;b++) for (let a=-n;a<=n;a++){ const X=x+a, Y=y+b, h=R*R-a*a-b*b; if (h<=0||X<0||Y<0||X>=W||Y>=H) continue; const k=Y*W+X; if (m[k]&&h>T[k]*T[k]){ T[k]=Math.sqrt(h); B[k]=R; } } }
+    for (let v=0;v<3;v++){ const c=T.slice(); for (let y=1;y<H-1;y++) for (let x=1;x<W-1;x++){ const i=y*W+x; if (!m[i]) continue; T[i]=(c[i]*4+c[i-1]+c[i+1]+c[i-W]+c[i+W])/8; } }
+    const an=fino?0:q.c?1:G.an; for (let i=0;i<N;i++) if (m[i]) T[i]=fino?Math.min(T[i],H*.012):Math.max(.5,T[i]*an*(q.c&&!q.cola&&!q.br&&i>N*.86?1+.65*Math.min(1,(i/N-.86)/.06):1)); // los pies apoyan más anchos
+    const gx=new Float32Array(N), gy=new Float32Array(N); for (let y=0,i=0;y<H;y++) for (let x=0;x<W;x++,i++) if (m[i]){ let a=(x?T[i-1]:0)-(x<W-1?T[i+1]:0), b=(y?T[i-W]:0)-(y<H-1?T[i+W]:0); gx[i]=a/2; gy[i]=b/2; }
+    for (let v=0;v<3;v++) for (const g of [gx,gy]){ const c=g.slice(); for (let y=1;y<H-1;y++) for (let x=1;x<W-1;x++){ const i=y*W+x; if (m[i]) g[i]=(c[i]*2+c[i-1]+c[i+1]+c[i-W]+c[i+W])/6; } }
+    P.push({ q:q, m:m, T:T, B:B, gx:gx, gy:gy, fino:fino }); }
+  if (id==="jabali") for (let i=0;i<N*.24;i++) if (S.D[i*4+3]&&S.D[i*4]+S.D[i*4+1]+S.D[i*4+2]>390) for (let c=0;c<3;c++) S.D[i*4+c]=[92,74,72][c]; // puntas claras del lomo
+  return BASESB[cl]={ W:W, H:H, D:S.D, Q:S.Q, P:P };
+}
+function volumenB(id, H, paso, phi, o){
+  const A=ANAT[id], G=REDONDO[id], S=baseB(id,H,o.tinte), W=S.W, D=S.D, an=o.anda===undefined?1:o.anda, co=Math.cos(phi), se=Math.sin(phi), PI2=.42, gi=o.giro||0, bob=Math.abs(Math.sin(paso+.6))*H*.014*an, wl=Math.min(1,Math.abs(se)*1.25);
+  const mx=Math.ceil(W*.62+H*.34), w=mx*2, arr=Math.ceil(H*.42), h=H+arr+Math.ceil(H*.30), N=w*h; if (_vz.length<N){ _vz=new Float32Array(N); _vc=new Uint8ClampedArray(N*4); _vd=new Uint8Array(N); } const Z=_vz, C=_vc, K=_vd; Z.fill(-1e9,0,N); K.fill(0,0,N); const cxm=W*.5, suelo=arr+H; let np=0;
+  const pon=(r,la,f0)=>{ // la: 1 lado de acá, -1 lado de allá, 0 al medio
+    np++; const q=r.q, T=r.T, m=r.m; let a=0, b=0; const f=paso+f0; if (q.c&&!q.cola&&!r.fino){ if (q.br) a=Math.sin(f)*.16*an-(o.boca?.5:0); else { a=Math.sin(f)*(A.dos?.44:.34)*an+(an?0:la<0?.20:-.05); b=Math.max(0,Math.cos(f))*(A.dos?.62:.5)*an; } } if (q.cola) a=(o.colaA||0)+Math.sin(paso*2)*.07;
+    const px=(q.c?q.c[0]:0)/100*W, py=(q.c?q.c[1]:0)/100*H, kx=(q.r?q.r[0]:0)/100*W, ky=(q.r?q.r[1]:0)/100*H, ca=Math.cos(a), sa=Math.sin(a), cb=Math.cos(b), sb=Math.sin(b), dob=!!q.r&&b>.01, pata=!!q.c&&!q.cola&&!q.br, z0=la*(r.fino?H*.028:q.n==="cu1"?H*.10:q.br?H*G.pz*.85:H*G.pz), rot=a||dob, cab=Math.sin(paso*2+.8)*H*.010*an;
+    for (let v=0,i=0;v<H;v++) for (let u=0;u<W;u++,i++){ if (!m[i]) continue; const t=T[i]; let mn=t; if (!u||!m[i-1]) mn=0; else mn=Math.min(mn,T[i-1]); if (u===W-1||!m[i+1]) mn=0; else mn=Math.min(mn,T[i+1]); if (!v||!m[i-W]) mn=0; else mn=Math.min(mn,T[i-W]); if (v===H-1||!m[i+W]) mn=0; else mn=Math.min(mn,T[i+W]);
+      let x=u, y=v; if (rot){ if (dob&&y>ky){ const e=x-kx, g=y-ky; x=kx+e*cb-g*sb; y=ky+e*sb+g*cb; } const e=x-px, g=y-py; x=px+e*ca+g*sa; y=py-e*sa+g*ca; }
+      const xr=(x-cxm)/W, X=x-cxm; let Y=H-y+(pata?0:bob); if (!pata&&xr>.22) Y+=cab*(xr-.22)*3; if (o.boca&&!q.c&&xr>.1) Y+=H*.03*(xr-.1)*1.7; let zc=z0; if (!pata&&!q.br){ if (xr<-.12){ const e=(-xr-.12)/.38; zc+=(Math.sin(paso+.4)*.16*an+gi*.30)*e*e*H; } if (xr>.14){ const e=(xr-.14)/.36; zc+=(gi*.34-Math.sin(paso)*.02*an)*e*e*H; } }
+      const enCab=!q.c&&u>W*G.cx&&v<H*G.cy, gl=Math.hypot(r.gx[i],r.gy[i])||1e-6, ox=r.gx[i]/gl, oy=r.gy[i]/gl, Bz=Math.max(1,r.B[i]);
+      for (let l=-1;l<2;l+=2) for (let zz=t;;zz-=.85){ if (zz<mn) zz=mn; const z=zc+l*zz, gx=X*co-z*se, gy=X*se+z*co, sx=Math.round(mx+gx), sy=Math.round(suelo-Y+gy*PI2), dp=gy*.9+Y*.42, k=sy*w+sx;
+        if (sx>0&&sy>0&&sx<w-1&&sy<h-1&&dp>Z[k]-.7){ const c=Math.min(1,zz/(Bz*(r.fino?1:q.c?1:G.an))), s=Math.sqrt(1-c*c); // s: 0 en el flanco, 1 en el lomo o la panza
+          let D2=0; if (!r.fino){ const sp=Math.asin(s)*.6366*.84; D2=(s-sp)*Bz*wl*(enCab?.3:1); } let a2=Math.round(u-ox*D2), b2=Math.round(v-oy*D2); let kk=b2*W+a2; if (a2<0||b2<0||a2>=W||b2>=H||!m[kk]) kk=i;
+          let R=D[kk*4], Gg=D[kk*4+1], Bb=D[kk*4+2]; if (wl>.25){ const q0=S.Q[kk*3], q1=S.Q[kk*3+1], q2=S.Q[kk*3+2], os=R+Gg+Bb<(q0+q1+q2)*.62; if (os&&s>(enCab?.9:.72)){ R=q0; Gg=q1; Bb=q2; } else if (s>.86&&!enCab){ R=(R+q0)/2; Gg=(Gg+q1)/2; Bb=(Bb+q2)/2; } }
+          const nX=ox*s, nY=-oy*s, nz=l*c, ngx=nX*co-nz*se, ngy=nX*se+nz*co; let lu=.52*nY+.62*ngy-.30*ngx; lu=1+(lu-.45)*(.16+.42*wl); lu=Math.round(lu*9)/9; if (la<0&&ngy<.98) lu*=.86; lu=lim(lu,.5,1.22);
+          const po=(j,e)=>{ if (dp-e<=Z[j]) return; Z[j]=dp-e; C[j*4]=R*lu; C[j*4+1]=Gg*lu; C[j*4+2]=Bb*lu+(lu<.85?7:0); K[j]=np; }; po(k,0); po(k+1,1.3); po(k+w,1.3); }
+        if (zz<=mn) break; } } };
+  const f1=(q)=>q.f||0; for (const r of S.P){ const q=r.q; if (r.fino){ pon(r,-1,0); pon(r,1,0); } else if (q.n==="cu1"||(q.c&&!q.cola)){ pon(r,-1,f1(q)+Math.PI); pon(r,1,f1(q)); } else pon(r,0,0); }
+  if (id==="ciervo"){ const ax=W*.36, ay=H*.90+Math.sin(paso*2+.8)*H*.004*an, u=H/100; np++; for (const l of [-1,1]) for (const q of [[0,0,2,-6,9,6],[-6,9,6,-4,19,11],[-6,9,6,-14,14,8],[-4,19,11,3,23,12],[0,2,2,5,9,5]]) for (let i=0;i<=26;i++){ const t=i/26, X=ax+(q[0]+(q[3]-q[0])*t)*u, Y=ay+(q[1]+(q[4]-q[1])*t)*u, z=l*(q[2]+(q[5]-q[2])*t)*u+gi*H*.03, gx=X*co-z*se, gy=X*se+z*co, r=Math.max(1,Math.round(u*(1.7-t*.7))); for (let b=0;b<=r;b++) for (let a=0;a<=r;a++){ const sx=Math.round(mx+gx)+a, sy=Math.round(suelo-Y+gy*PI2)+b, k=sy*w+sx, dp=gy*.9+Y*.42; if (sy<1||sx<1||sx>=w-1||dp<=Z[k]) continue; Z[k]=dp; K[k]=np; const v=b?.72:1; C[k*4]=222*v; C[k*4+1]=184*v; C[k*4+2]=124*v; } } }
+  return entintar(Z,C,K,w,h,mx,suelo,o.finos);
+}
 /* gira entre -63 y 63 grados; para el otro lado se espeja */
 function spriteR(id, paso, H, o){
-  const PE=ANAT[id].per, F=PE?8:6, phi=o.phi||0, esp=Math.cos(phi)<-.02, y=Math.asin(Math.max(-1,Math.min(1,Math.sin(phi)))), dl=PE&&Math.sin(phi)<-.08, k=PE?Math.max(-2,Math.min(2,Math.round((y-(dl?-.785:.785))/.36))):Math.max(-4,Math.min(4,Math.round(y/.36))), fi=faseIndice(paso,F), gi=!PE&&Math.abs(o.giro||0)>.55?((o.giro>0)!==esp?1:-1):0, h0=Math.max(12,Math.round(H*escala)), D2=h0>(MODO_TV?120:172)?2:1, h=Math.round(h0/D2), ar=o.arma===undefined?-1:o.arma, cl="R"+id+(dl?"_d":"")+ar+(o.tinte||"")+h+"|"+k+"|"+fi+"|"+gi+(o.boca?"b":"")+(o.anda?"a":""), ent=o.ent; let s=C3[cl];
-  if (!s){ if (gasto3>(MODO_TV?7:11)&&ent&&ent._s&&ent._s.id===id) return ent._s; const t0=performance.now(), r=volumenA(dl?id+"_d":id,h,fasePaso(fi,F),k*(PE?.30:.275),{ arma:ar, anda:o.anda?1:0, giro:gi, boca:o.boca, tinte:o.tinte, colaA:o.colaA }), q=D2/escala; s={ cv:r.cv, ox:r.ox*q, oy:r.oy*q, w:r.w*q, h:r.h*q, som:null }; C3[cl]=s; nC3++; gasto3+=performance.now()-t0;
+  const PE=ANAT[id].per, F=PE?8:6, phi=o.phi||0, esp=Math.cos(phi)<-.02, y=Math.asin(Math.max(-1,Math.min(1,Math.sin(phi)))), dl=PE&&Math.sin(phi)<-.08, k=PE?Math.max(-2,Math.min(2,Math.round((y-(dl?-.785:.785))/.36))):Math.max(-5,Math.min(5,Math.round(y/.31))), fi=faseIndice(paso,F), gi=!PE&&Math.abs(o.giro||0)>.55?((o.giro>0)!==esp?1:-1):0, h0=Math.max(12,Math.round(H*escala)), D2=h0>(MODO_TV?120:DETALLE?262:172)?2:1, h=Math.round(h0/D2), ar=o.arma===undefined?-1:o.arma, cl="R"+id+(dl?"_d":"")+ar+(o.tinte||"")+h+"|"+k+"|"+fi+"|"+gi+(o.boca?"b":"")+(o.anda?"a":""), ent=o.ent; let s=C3[cl];
+  if (!s){ if (gasto3>(MODO_TV?7:11)&&ent&&ent._s&&ent._s.id===id) return ent._s; const t0=performance.now(), r=(REDONDO[id]?volumenB:volumenA)(dl?id+"_d":id,h,fasePaso(fi,F),k*(PE?.30:.27),{ arma:ar, anda:o.anda?1:0, giro:gi, boca:o.boca, tinte:o.tinte, colaA:o.colaA }), q=D2/escala; s={ cv:r.cv, ox:r.ox*q, oy:r.oy*q, w:r.w*q, h:r.h*q, som:null }; C3[cl]=s; nC3++; gasto3+=performance.now()-t0;
     if (nC3>(MODO_TV?300:460)){ const v=[]; for (const k2 in C3) v.push([C3[k2].u||0,k2]); v.sort((a,b)=>a[0]-b[0]); for (let i=0;i<90;i++){ delete C3[v[i][1]]; nC3--; } } }
   s.u=cuadro3; const r={ s:s, esp:esp, id:id }; if (ent) ent._s=r; return r;
 }
