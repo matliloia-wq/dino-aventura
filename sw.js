@@ -1,21 +1,20 @@
-/* Dino Aventura - Service Worker
-   Sube la version (v1 -> v2) cada vez que actualices index.html
-   para que el juego se refresque en los dispositivos ya instalados. */
-const CACHE = 'dino-aventura-v6';
+/* Dino Aventura y Refugio Jurásico - Service Worker
+   Subí la versión (v13 -> v14) cada vez que cambies cualquier archivo
+   para que los juegos se refresquen en los aparatos ya instalados. */
+const CACHE = 'dino-aventura-v14';
 
 const ASSETS = [
-  './',
-  './index.html',
-  './tv.html',
-  './manifest.json',
-  './icon-192.png',
-  './icon-512.png'
+  './', './index.html', './tv.html', './manifest.json',
+  './pixel.html', './pixel-tv.html', './manifest-pixel.json',
+  './refugio.html', './refugio-tv.html', './manifest-refugio.json',
+  './icon-192.png', './icon-512.png'
 ];
 
 self.addEventListener('install', (e) => {
+  // si falta algún archivo, el resto se guarda igual
   e.waitUntil(
     caches.open(CACHE)
-      .then((c) => c.addAll(ASSETS))
+      .then((c) => Promise.all(ASSETS.map((a) => c.add(new Request(a, { cache: 'reload' })).catch(() => {}))))
       .then(() => self.skipWaiting())
   );
 });
@@ -23,9 +22,7 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(
-        keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))
-      ))
+      .then((keys) => Promise.all(keys.filter((k) => k.indexOf('dino-aventura-') === 0 && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -33,7 +30,7 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   e.respondWith(
-    caches.match(e.request).then((hit) => {
+    caches.match(e.request, { ignoreSearch: true }).then((hit) => {
       if (hit) return hit;
       return fetch(e.request)
         .then((res) => {
@@ -43,7 +40,7 @@ self.addEventListener('fetch', (e) => {
           }
           return res;
         })
-        .catch(() => caches.match('./index.html'));
+        .catch(() => e.request.mode === 'navigate' ? caches.match('./index.html') : Response.error());
     })
   );
 });
