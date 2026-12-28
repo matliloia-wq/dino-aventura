@@ -1,7 +1,7 @@
 /* Dino Aventura y Refugio Jurásico - Service Worker
-   Subí la versión (v15 -> v16) cada vez que cambies cualquier archivo
+   Subí la versión (v16 -> v17) cada vez que cambies cualquier archivo
    para que los juegos se refresquen en los aparatos ya instalados. */
-const CACHE = 'dino-aventura-v16';
+const CACHE = 'dino-aventura-v17';
 
 const ASSETS = [
   './', './index.html', './tv.html', './manifest.json',

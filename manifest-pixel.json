@@ -1,0 +1,35 @@
+{
+  "name": "Dino Aventura Pixel",
+  "short_name": "Dino Pixel",
+  "description": "Juego de supervivencia de dinosaurios en pixel art: crece desde el huevo y explora 10 territorios.",
+  "lang": "es",
+  "start_url": "./pixel.html",
+  "scope": "./",
+  "id": "/dino-aventura/pixel",
+  "display": "fullscreen",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "orientation": "any",
+  "background_color": "#0d1f12",
+  "theme_color": "#0d1f12",
+  "categories": [
+    "games",
+    "kids"
+  ],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

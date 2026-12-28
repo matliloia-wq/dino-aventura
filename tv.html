@@ -204,6 +204,12 @@
     .tec{width:42px;height:46px;font-size:19px;}
     .tec.ancha{width:96px;}
   }
+  /* pantalla completa */
+  #btnFS{position:fixed;right:14px;top:14px;right:calc(14px + env(safe-area-inset-right));top:calc(14px + env(safe-area-inset-top));width:52px;height:52px;padding:0;z-index:30;display:none;border:0;border-radius:14px;background:#6E5C46;box-shadow:0 5px 0 #4A3E31;cursor:pointer;}
+  body.enMenu.puedeFS #btnFS{display:block;} body.enPausa #btnFS{display:none !important;} #pausa .menu #btnMenu{grid-column:1 / -1;}
+  @media (orientation:portrait){ #btnFS{top:auto;bottom:18px;bottom:calc(18px + env(safe-area-inset-bottom));} }
+  @media (max-height:430px){ #pausa .menu{gap:9px 12px;} #pausa .menu .jugar{padding:7px 8px;} }
+  #btnFS i{position:absolute;left:15px;top:15px;width:22px;height:22px;background:linear-gradient(#FFF3D6,#FFF3D6) 0 0/8px 3px,linear-gradient(#FFF3D6,#FFF3D6) 0 0/3px 8px,linear-gradient(#FFF3D6,#FFF3D6) 100% 0/8px 3px,linear-gradient(#FFF3D6,#FFF3D6) 100% 0/3px 8px,linear-gradient(#FFF3D6,#FFF3D6) 0 100%/8px 3px,linear-gradient(#FFF3D6,#FFF3D6) 0 100%/3px 8px,linear-gradient(#FFF3D6,#FFF3D6) 100% 100%/8px 3px,linear-gradient(#FFF3D6,#FFF3D6) 100% 100%/3px 8px;background-repeat:no-repeat;}
 </style>
 </head>
 <body>
@@ -213,6 +219,8 @@
 
 <button id="zonaDefensa" aria-label="Usar defensa"></button>
 <button id="zonaPausa" aria-label="Pausar"></button>
+
+<button id="btnFS" aria-label="Pantalla completa"><i></i></button>
 
 <div class="pantalla" id="inicio">
   <h1>DINO AVENTURA</h1>
@@ -239,6 +247,7 @@
     <button class="jugar gris enfocable" id="btnMusica">MÚSICA: SÍ</button>
     <button class="jugar gris enfocable" id="btnEfectos">EFECTOS: SÍ</button>
     <button class="jugar gris enfocable" id="btnGraficos">GRÁFICOS: ALTOS</button>
+    <button class="jugar gris enfocable" id="btnPantalla">PANTALLA COMPLETA: NO</button>
     <button class="jugar gris enfocable" id="btnInterfaz">INTERFAZ: NORMAL</button>
     <button class="jugar gris enfocable" id="btnGuardar">GUARDAR PARTIDA</button>
     <button class="jugar gris enfocable" id="btnDificultad">DIFICULTAD: NORMAL</button>
@@ -3716,7 +3725,7 @@ function construirEleccion(){
 }
 function irA(p, idx){
   [pInicio,pEleccion,pPausa,pTerr,pGuardar,pClave,pFinal,pCartel].forEach(x => x.classList.add("oculta"));
-  document.body.classList.toggle("enMenu", !!p);
+  document.body.classList.toggle("enMenu", !!p); document.body.classList.toggle("enPausa", p === pPausa);
   if (p){ p.classList.remove("oculta"); enfocarPantalla(p, idx); }
   else foco.lista = [];
 }
@@ -3808,6 +3817,34 @@ document.getElementById("btnMusica").addEventListener("click", () => {
   musicaOn = !musicaOn; etiquetasAjustes();
   if (musicaOn) iniciarMusica();
 });
+/* ---------- pantalla completa ----------
+   El navegador solo la permite después de un toque: se pide sola con el
+   primero. Si la persona sale, no se la vuelve a forzar. */
+const raizFS = document.documentElement;
+const pedirFS = raizFS.requestFullscreen || raizFS.webkitRequestFullscreen || raizFS.webkitRequestFullScreen || raizFS.mozRequestFullScreen;
+const salirFS = document.exitFullscreen || document.webkitExitFullscreen || document.webkitCancelFullScreen || document.mozCancelFullScreen;
+const enFS = () => !!(document.fullscreenElement || document.webkitFullscreenElement || document.webkitCurrentFullScreenElement || document.mozFullScreenElement);
+let autoFS = true;
+function instalada(){ try { return window.navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches || window.matchMedia("(display-mode: fullscreen)").matches; } catch(e){ return false; } }
+const puedeFS = !!pedirFS && !!salirFS && !(instalada() && !enFS());
+function pantallaCompleta(si){
+  try { const p = si ? pedirFS.call(raizFS, { navigationUI:"hide" }) : salirFS.call(document); if (p && p.catch) p.catch(() => {}); } catch(e){}
+}
+function etiquetaFS(){ const b = document.getElementById("btnPantalla"); b.style.display = puedeFS ? "" : "none"; b.textContent = "PANTALLA COMPLETA: " + (enFS() ? "SÍ" : "NO"); }
+function alternarFS(){ autoFS = false; pantallaCompleta(!enFS()); }
+if (puedeFS){
+  document.body.classList.add("puedeFS");
+  document.addEventListener("click", ev => {
+    if (!autoFS || enFS() || (ev.target && ev.target.closest && ev.target.closest("#btnFS,#btnPantalla"))) return;
+    autoFS = false; pantallaCompleta(true);
+  }, true);
+  const cambioFS = () => { etiquetaFS(); setTimeout(ajustarSiCambio, 60); if (!enFS() && estado === "jugando") pausar(true); };
+  for (const n of ["fullscreenchange","webkitfullscreenchange","mozfullscreenchange"]) document.addEventListener(n, cambioFS);
+}
+function ajustarSiCambio(){ if (window.innerWidth !== anchoCSS || window.innerHeight !== altoCSS) ajustar(); }
+document.getElementById("btnFS").addEventListener("click", alternarFS);
+document.getElementById("btnPantalla").addEventListener("click", alternarFS);
+etiquetaFS();
 document.getElementById("btnEfectos").addEventListener("click", () => {
   efectosOn = !efectosOn; etiquetasAjustes();
 });
